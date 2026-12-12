@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Casal">
+<meta name="theme-color" content="#0f7b84">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Custo mensal do Casal</title>
+<meta name="claude:search" content="Aplicativo de celular no estilo iPhone para um casal registrar gastos do dia a dia e saber quem deve quanto a quem em cada fechamento. Tem divisão 50/50 ou personalizada por gasto, gastos fixos automáticos, compras parceladas, categorias com gráfico de rosca, limites por categoria, viagens de moto agrupadas, histórico de fechamentos, chaves Pix e resumo para copiar. Visual verde-azulado com toques lilás.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2fa,#0b0a10);--cell:light-dark(#fff,#1c1b22);--ink:light-dark(#111,#f4f4f6);--sub:light-dark(#6c6a75,#9d9aa8);--sep:light-dark(#dcd8e6,#36333f);--fill:light-dark(#ebe7f3,#2a2832);--teal:light-dark(#0f7b84,#2bb3bd);--lilac:light-dark(#9775fa,#b197fc);--lav:light-dark(#efe9ff,#2a2340);--lavink:light-dark(#5f3dc4,#d0bfff);--ok:light-dark(#248a3d,#4cd964);--bad:light-dark(#d70015,#ff6b6b);--warn:#f08c00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 104px)}
+.demo{background:var(--lav);color:var(--lavink);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.demo .who{display:flex;background:var(--cell);border-radius:8px;padding:2px}
+.demo .who button{border:0;background:none;border-radius:6px;padding:5px 10px;font-size:13px;min-height:30px}
+.demo .who button[aria-pressed=true]{background:var(--lilac);color:#fff;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top small{color:var(--sub);font-size:15px}
+.icon-btn{border:0;background:none;color:var(--teal);font-size:16px;padding:10px 0 10px 12px}
+h1{font-size:32px;font-weight:700;line-height:1.1;margin:4px 0 10px}
+.cycle{display:flex;align-items:center;justify-content:space-between;background:var(--cell);border-radius:12px;padding:4px;margin-bottom:14px}
+.cycle[hidden]{display:none}
+.cycle button{border:0;background:none;width:44px;height:40px;font-size:22px;color:var(--teal);border-radius:8px}
+.cycle button:disabled{opacity:.25}
+.cycle div{text-align:center}
+.cycle b{display:block;font-size:16px}
+.cycle span{font-size:13px;color:var(--sub)}
+.view[hidden]{display:none}
+.h2{font-size:13px;color:var(--sub);margin:22px 16px 7px;font-weight:400;display:flex;justify-content:space-between}
+.group{background:var(--cell);border-radius:12px;overflow:hidden}
+.card{background:var(--cell);border-radius:12px;padding:16px}
+.note{color:var(--sub);font-size:13px;margin:8px 16px 0;line-height:1.4}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 16px;position:relative}
+.row+.row::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+.row small{display:block;color:var(--sub);font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;background:var(--lav);color:var(--lavink);font-weight:600}
+</style>
+<main class="app">
+<div class="top"><small id="hello">Olá</small><button class="icon-btn" id="copy">Copiar resumo</button></div>
+<h1>Custo mensal do Casal</h1>
+<div class="cycle"><button id="prev" aria-label="Fechamento anterior">‹</button><div><b id="cyc-name">—</b><span id="cyc-range">—</span></div><button id="next" aria-label="Próximo fechamento">›</button></div>
+
+<style>
+.hero{background:linear-gradient(135deg,#4a7fae 0%,#8466f2 42%,#9775fa 100%);color:#fff;border-radius:22px;padding:20px 20px 16px}
+.hero p{margin:0;font-size:15px;opacity:.9}
+.hero .big{font-size:22px;font-weight:600;line-height:1.25;margin:6px 0 2px;opacity:1}
+.hero .val{font-size:46px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:2px 0 12px;font-variant-numeric:tabular-nums;opacity:1}
+.hero .act{display:flex;gap:8px;flex-wrap:wrap}
+.hero .act button{border:0;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:600;min-height:40px;background:rgba(255,255,255,.2);color:#fff}
+.hero .act button.main{background:#fff;color:#6741d9}
+.hero .done{display:inline-block;background:rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.hero dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.25)}
+.hero dt{font-size:12px;opacity:.85}
+.hero dd{margin:2px 0 0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+<section class="view" id="v-inicio">
+<div class="hero" id="hero"></div>
+
+<style>
+.donut{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:center}
+.donut svg{width:128px;height:128px;display:block}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.legend li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:15px}
+.legend i{width:10px;height:10px;border-radius:50%}
+.legend small{color:var(--sub)}
+@media(max-width:420px){.donut{grid-template-columns:1fr;justify-items:center}.legend{width:100%}}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-top{display:flex;justify-content:space-between;font-size:15px;gap:8px}
+.track{height:8px;border-radius:4px;background:var(--fill);margin-top:6px;overflow:hidden}
+.track div{height:100%;border-radius:4px;transition:width .25s}
+.delta{font-size:13px;color:var(--sub)}
+</style>
+<p class="h2"><span>Por categoria</span><span id="cmp-prev"></span></p>
+<div class="card donut"><svg viewBox="0 0 42 42" role="img" id="donut"></svg><ul class="legend" id="legend"></ul></div>
+
+<p class="h2"><span>Quem pagou o quê</span></p>
+<div class="card bars" id="people"></div>
+
+<p class="h2"><span>Limites do mês</span><span>até o fim do mês</span></p>
+<div class="card bars" id="limits"></div>
+
+<p class="h2"><span>Fechamentos anteriores</span></p>
+<div class="group" id="history"></div>
+</section>
+
+<style>
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;border:0;background:var(--cell);border-radius:10px;padding:10px 12px;font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:none}
+.chips button{flex:none;border:0;background:var(--cell);border-radius:999px;padding:7px 12px;font-size:14px;min-height:34px}
+.chips button[aria-pressed=true]{background:var(--teal);color:#fff;font-weight:600}
+.exp{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 16px;position:relative}
+.exp+.exp::before{content:"";position:absolute;left:62px;right:0;top:0;border-top:.5px solid var(--sep)}
+.ico{width:36px;height:36px;border-radius:10px;background:var(--lav);display:grid;place-items:center;font-size:18px}
+.exp .t{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exp .m{color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exp .r{text-align:right}
+.exp .r b{font-weight:600;display:block}
+.exp .r small{font-size:12px;color:var(--sub)}
+.exp .del{border:0;background:var(--fill);color:var(--sub);border-radius:12px;font-size:12px;padding:3px 8px;margin-top:3px}
+.exp .del.armed{background:var(--bad);color:#fff}
+.av{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;vertical-align:-3px;margin-right:4px}
+.avB{background:var(--teal)}.avC{background:var(--lilac)}
+.empty{padding:18px 16px;color:var(--sub);text-align:center;font-size:15px}
+</style>
+<section class="view" id="v-lista" hidden>
+<div class="search"><input id="q" placeholder="Buscar gasto" aria-label="Buscar gasto"></div>
+<div class="chips" id="cat-filter"></div>
+<div class="group" id="list"></div>
+<p class="note">Gastos fixos entram sozinhos no mês. Compras parceladas aparecem uma parcela por mês.</p>
+</section>
+
+<style>
+.trips{display:flex;flex-direction:column;gap:14px}
+.tcard{background:var(--cell);border-radius:16px;overflow:hidden}
+.cover{position:relative;height:170px;background:linear-gradient(135deg,#0f7b84,#9775fa);display:flex;align-items:flex-end;overflow:hidden}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0) 60%)}
+.cover .nm{position:relative;z-index:1;color:#fff;padding:12px 14px;font-size:21px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cover .chg{position:absolute;top:10px;right:10px;z-index:2;border:0;background:rgba(0,0,0,.45);color:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600}
+.cover .cred{position:absolute;bottom:6px;right:10px;z-index:1;font-size:10px;color:rgba(255,255,255,.85)}
+.cover .ph{position:absolute;top:50%;left:50%;transform:translate(-50%,-70%);font-size:46px;opacity:.5}
+.mini{border:0;background:var(--lav);color:var(--lavink);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.h2 .mini{margin-top:-4px}
+.trip{padding:14px 16px}
+.trip-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.trip-h b{font-size:17px}
+.trip-h .num{font-size:20px;font-weight:700}
+.trip .m{color:var(--sub);font-size:13px;margin-top:2px}
+.trip ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.trip li{display:flex;justify-content:space-between;gap:10px}
+.trip li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<section class="view" id="v-viagens" hidden>
+<p class="h2"><span>Viagens de moto</span><button class="mini" id="new-trip">+ Nova viagem</button></p>
+<div class="trips" id="trips"></div>
+<p class="note">Todo gasto lançado na categoria Viagem de moto entra aqui, agrupado pelo nome da viagem. Os valores também entram no fechamento normal.</p>
+</section>
+
+<style>
+.inline{width:150px;border:0;background:transparent;text-align:right;font-size:16px;padding:8px 0;color:var(--ink)}
+.inline:focus{outline:none;color:var(--teal)}
+.copy-btn{border:0;background:var(--lav);color:var(--lavink);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600}
+</style>
+<section class="view" id="v-ajustes" hidden>
+<p class="h2"><span>Chaves Pix (para o acerto)</span></p>
+<div class="group">
+<div class="row"><span><span class="av avB">B</span>Bruno</span><input class="inline" id="pix-B" placeholder="chave Pix" aria-label="Chave Pix do Bruno"></div>
+<div class="row"><span><span class="av avC">C</span>Catharina</span><input class="inline" id="pix-C" placeholder="chave Pix" aria-label="Chave Pix da Catharina"></div>
+</div>
+<p class="h2"><span>Gastos fixos</span></p>
+<div class="group" id="fixos"></div>
+<p class="h2"><span>Limite mensal por categoria</span></p>
+<div class="group" id="lim-edit"></div>
+<p class="h2"><span>Fechamentos</span></p>
+<div class="group"><div class="row"><span>Datas de acerto<small>Todo dia 25 e no 5º dia útil de cada mês</small></span></div></div>
+<p class="h2"><span>Conta</span></p>
+<div class="group"><div class="row"><span>Conectado como<small id="conta-email">—</small></span><button class="copy-btn" id="sair">Sair</button></div><div class="row"><span>Acesso<small>Só as contas Google do Bruno e da Catharina abrem o app</small></span></div><div class="row"><span>Versão</span><span class="pill">v1</span></div></div>
+</section>
+</main>
+
+<style>
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:light-dark(rgba(250,249,253,.9),rgba(20,19,25,.9));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:4}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--sub);min-height:48px;padding:4px 0}
+.tabbar button span{font-size:20px;line-height:1}
+.tabbar button[aria-selected=true]{color:var(--teal);font-weight:600}
+.tabbar .plus span{width:44px;height:44px;border-radius:50%;background:var(--lilac);color:#fff;display:grid;place-items:center;font-size:28px;margin-top:-14px;box-shadow:0 4px 14px rgba(151,117,250,.45)}
+</style>
+<nav class="tabbar" role="tablist" aria-label="Seções">
+<button role="tab" data-tab="inicio" aria-selected="true"><span>🏠</span>Início</button>
+<button role="tab" data-tab="lista" aria-selected="false"><span>📋</span>Gastos</button>
+<button class="plus" id="open-add" aria-label="Lançar gasto"><span>+</span>Lançar</button>
+<button role="tab" data-tab="viagens" aria-selected="false"><span>🏍️</span>Viagens</button>
+<button role="tab" data-tab="ajustes" aria-selected="false"><span>⚙️</span>Ajustes</button>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:6}
+.sheet[hidden]{display:none}
+.sheet>form{background:var(--bg);border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sh-top b{font-size:17px}
+.sh-top button{border:0;background:none;color:var(--teal);font-size:17px;padding:8px 0}
+.amount{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:6px 0 14px}
+.amount span{font-size:24px;color:var(--sub)}
+.amount input{border:0;background:transparent;font-size:44px;font-weight:700;width:4.5ch;max-width:70vw;font-variant-numeric:tabular-nums;padding:0}
+.parc-info{text-align:center;color:var(--lavink);font-size:15px;margin:-8px 0 12px;min-height:1.2em;font-weight:600}
+#f-split{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+.amount input:focus{outline:none}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 16px;position:relative}
+.fld+.fld::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+.fld input,.fld select{border:0;background:transparent;text-align:right;font-size:16px;padding:8px 0;max-width:62%}
+.fld input:focus,.fld select:focus{outline:none;color:var(--teal)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--fill);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;border-radius:7px;padding:7px 4px;font-size:14px;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--cell);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.catgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.catgrid button{border:0;background:var(--cell);border-radius:10px;padding:8px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}
+.catgrid button span{font-size:20px}
+.catgrid button[aria-pressed=true]{background:var(--lav);color:var(--lavink);font-weight:600;box-shadow:inset 0 0 0 2px var(--lilac)}
+.split-show{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;color:var(--sub);margin:8px 2px 0}
+.split-show span+span{text-align:right}
+.split-show b{display:block;color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--lilac);margin:10px 0 0}
+.save{display:block;width:100%;border:0;background:var(--teal);color:#fff;border-radius:12px;min-height:50px;font-size:17px;font-weight:600;margin-top:16px}
+.err{color:var(--bad);font-size:14px;margin:8px 2px 0;min-height:1em}
+</style>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-title">
+<form id="add-form" autocomplete="off">
+<div class="sh-top"><button type="button" id="close-add">Cancelar</button><b id="sh-title">Novo gasto</b><button type="submit">Salvar</button></div>
+<div class="amount"><span>R$</span><input id="f-valor" inputmode="decimal" placeholder="0,00" aria-label="Valor"></div>
+<p class="parc-info" id="parc-info"></p>
+<div class="group">
+<div class="fld"><label for="f-desc">Descrição</label><input id="f-desc" placeholder="Ex.: mercado" maxlength="60"></div>
+<div class="fld"><label for="f-data">Data</label><input id="f-data" type="date"></div>
+<div class="fld"><span>Quem pagou</span><div class="seg" id="f-pagou" style="width:60%"><button type="button" data-v="B" aria-pressed="true">Bruno</button><button type="button" data-v="C" aria-pressed="false">Catharina</button></div></div>
+<div class="fld"><label for="f-parc">Parcelas</label><select id="f-parc"></select></div>
+</div>
+<p class="h2"><span>Categoria</span></p>
+<div class="catgrid" id="f-cat"></div>
+<div class="group" id="trip-fld" hidden style="margin-top:10px"><div class="fld"><label for="f-trip">Qual viagem?</label><input id="f-trip" list="trip-list" placeholder="Ex.: Serra do Rio do Rastro" maxlength="40"></div></div>
+<datalist id="trip-list"></datalist>
+<p class="h2"><span>Divisão</span></p>
+<div class="card">
+<div class="seg" id="f-split"><button type="button" data-v="50" aria-pressed="true">50/50</button><button type="button" data-v="60">60/40</button><button type="button" data-v="70">70/30</button><button type="button" data-v="80">80/20</button><button type="button" data-v="100">Só meu</button><button type="button" data-v="0">Do outro</button></div>
+<input type="range" id="f-range" min="0" max="100" step="5" value="50" aria-label="Parte de quem pagou, em porcentagem">
+<div class="split-show"><span id="sp-a">—</span><span id="sp-b">—</span></div>
+</div>
+<p class="err" id="f-err" role="alert"></p>
+<button class="save" type="submit">Salvar gasto</button>
+</form>
+</div>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:7;max-width:calc(100% - 32px);text-align:center;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<style>
+.cover.big{height:200px;border-radius:14px;margin:14px 0 6px}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.picks button,.picks label{border:0;background:var(--cell);border-radius:12px;min-height:64px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;text-align:center;padding:6px}
+.picks span{font-size:22px}
+.picks [aria-pressed=true]{background:var(--lav);color:var(--lavink);font-weight:600;box-shadow:inset 0 0 0 2px var(--lilac)}
+.picks label:focus-within{outline:2px solid var(--lilac)}
+</style>
+<div class="sheet" id="trip-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ts-title">
+<form id="trip-form" autocomplete="off">
+<div class="sh-top"><button type="button" id="ts-cancel">Cancelar</button><b id="ts-title">Nova viagem</b><button type="submit">Salvar</button></div>
+<div class="group"><div class="fld"><label for="ts-nome">Destino</label><input id="ts-nome" placeholder="Ex.: Cataratas do Iguaçu" maxlength="40"></div></div>
+<div class="cover big" id="ts-cover"></div>
+<p class="note" id="ts-msg" style="margin:4px 4px 0">Digite o destino e a foto aparece sozinha, ou envie uma de vocês.</p>
+<div class="picks">
+<button type="button" id="ts-web"><span>🌐</span>Foto da internet</button>
+<label id="ts-up"><span>📷</span>Nossa foto<input type="file" accept="image/*" id="ts-file" hidden></label>
+<button type="button" id="ts-none"><span>🎨</span>Sem foto</button>
+</div>
+<p class="err" id="ts-err" role="alert"></p>
+<button class="save" type="submit">Salvar viagem</button>
+</form>
+</div>
+
+<style>
+.login{position:fixed;inset:0;z-index:9;background:linear-gradient(160deg,#0f7b84,#8466f2 55%,#9775fa);color:#fff;display:grid;place-items:center;padding:24px}
+.login[hidden]{display:none}
+.login>div{max-width:360px;width:100%;text-align:center}
+.login .logo{width:84px;height:84px;border-radius:22px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:44px;margin:0 auto 18px}
+.login h2{font-size:30px;margin:0 0 8px;line-height:1.15}
+.login p{margin:0 0 24px;opacity:.9;font-size:16px;line-height:1.4}
+.login button{display:block;width:100%;border:0;border-radius:14px;min-height:52px;font-size:17px;font-weight:600;background:#fff;color:#4c2fb0}
+.login button[disabled]{opacity:.6}
+.login .alt{background:rgba(255,255,255,.18);color:#fff;margin-top:10px}
+</style>
+<div class="login" id="login"><div><div class="logo">💜</div><h2>Custo mensal do Casal</h2><p id="login-msg">Carregando…</p><button id="login-btn" hidden>Entrar com Google</button><button class="alt" id="login-out" hidden>Usar outra conta</button></div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const NOMES = {B: 'Bruno', C: 'Catharina'};
+const CATS = [
+  ['mercado','🛒','Mercado','#0f7b84'],['casa','🏠','Casa','#9775fa'],['contas','💡','Contas','#f08c00'],['assin','📺','Assinaturas','#e8590c'],
+  ['delivery','🍔','Delivery','#d6336c'],['lazer','🎬','Lazer','#5c7cfa'],['transp','🚗','Transporte','#1098ad'],['saude','💊','Saúde','#2b8a3e'],
+  ['pets','🐾','Pets','#a9732a'],['presente','🎁','Presentes','#c2255c'],['moto','🏍️','Viagem de moto','#7048e8'],['outros','📦','Outros','#868e96']];
+const CAT = Object.fromEntries(CATS.map((c) => [c[0], {ico: c[1], nome: c[2], cor: c[3]}]));
+const brl = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
+const pctF = new Intl.NumberFormat('pt-BR', {style: 'percent', maximumFractionDigits: 0});
+const dShort = new Intl.DateTimeFormat('pt-BR', {day: 'numeric', month: 'short', timeZone: 'UTC'});
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const $ = (id) => document.getElementById(id);
+const parse = (s) => { s = String(s ?? '').replace(/\s|R\$/g, ''); if (!s) return NaN; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); return parseFloat(s); };
+const r2 = (x) => Math.round(x * 100) / 100;
+const D = (s) => new Date(s + 'T00:00:00Z');
+const iso = (d) => d.toISOString().slice(0, 10);
+const other = (p) => p === 'B' ? 'C' : 'B';
+const todayIso = (() => { const t = new Date(); return iso(new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()))); })();
+
+// ---------- dados (vêm do Firebase) ----------
+let me = 'B';
+let pix = {B: '', C: ''};
+let fixos = [];
+let limites = {};
+let acertos = [];
+let gastos = [];
+const store = window.store = {};
+const falhou = () => toast('Não deu para salvar. Confira a internet.');
+
+// ---------- fechamentos: dia 25 e 5º dia útil ----------
+function quintoUtil(y, m) { let n = 0; for (let d = 1; d <= 15; d++) { const wd = new Date(Date.UTC(y, m, d)).getUTCDay(); if (wd !== 0 && wd !== 6 && ++n === 5) return d; } return 7; }
+function fechamentos(y0, m0, meses) { const out = []; for (let i = 0; i < meses; i++) { const y = y0 + Math.floor((m0 + i) / 12), m = (m0 + i) % 12; out.push(iso(new Date(Date.UTC(y, m, quintoUtil(y, m)))), iso(new Date(Date.UTC(y, m, 25)))); } return out.sort(); }
+const agora = new Date();
+const FECH = fechamentos(2026, 10, (agora.getFullYear() - 2026) * 12 + agora.getMonth() - 10 + 4);
+const ciclos = FECH.slice(0, -1).map((ini, i) => ({ini, fim: FECH[i + 1]}));
+let atual = ciclos.findIndex((c) => todayIso >= c.ini && todayIso < c.fim);
+if (atual < 0) atual = ciclos.length - 2;
+let viewIdx = atual;
+const nomeCiclo = (c) => 'Fecha em ' + dShort.format(D(c.fim));
+const faixa = (c) => { const f = D(c.fim); f.setUTCDate(f.getUTCDate() - 1); return dShort.format(D(c.ini)) + ' a ' + dShort.format(f); };
+
+function fixosNoCiclo(c) {
+  const out = [];
+  for (const f of fixos) {
+    const a = D(c.ini), b = D(c.fim);
+    for (let y = a.getUTCFullYear(), m = a.getUTCMonth(); Date.UTC(y, m, 1) < b; m === 11 ? (y++, m = 0) : m++) {
+      const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      const d = iso(new Date(Date.UTC(y, m, Math.min(f.dia, last))));
+      if (d >= c.ini && d < c.fim) out.push({id: f.id + d, desc: f.desc, valor: f.valor, pagou: f.pagou, p: f.p, cat: f.cat, data: d, fixo: true});
+    }
+  }
+  return out;
+}
+const doCiclo = (c) => gastos.filter((g) => g.data >= c.ini && g.data < c.fim).concat(fixosNoCiclo(c)).sort((a, b) => b.data.localeCompare(a.data));
+const parteDoOutro = (g) => g.valor * (100 - g.p) / 100;
+
+function saldo(lista) {
+  let cDeveB = 0, bDeveC = 0;
+  for (const g of lista) { if (g.pagou === 'B') cDeveB += parteDoOutro(g); else bDeveC += parteDoOutro(g); }
+  const net = r2(cDeveB - bDeveC);
+  return net === 0 ? {de: null, para: null, valor: 0} : net > 0 ? {de: 'C', para: 'B', valor: net} : {de: 'B', para: 'C', valor: -net};
+}
+const pagoPor = (lista, p) => lista.filter((g) => g.pagou === p).reduce((a, g) => a + g.valor, 0);
+const custoDe = (lista, p) => lista.reduce((a, g) => a + (g.pagou === p ? g.valor * g.p / 100 : parteDoOutro(g)), 0);
+
+// ---------- início ----------
+function renderInicio() {
+  const c = ciclos[viewIdx], lista = doCiclo(c), s = saldo(lista);
+  const total = lista.reduce((a, g) => a + g.valor, 0);
+  const ac = acertos.find((a) => a.ciclo === c.ini);
+  $('cyc-name').textContent = nomeCiclo(c) + (viewIdx === atual ? ' · atual' : '');
+  $('cyc-range').textContent = faixa(c);
+  $('prev').disabled = viewIdx === 0; $('next').disabled = viewIdx >= atual;
+
+  let topo;
+  if (!s.valor) topo = `<p>Neste fechamento</p><p class="big">Ninguém deve nada 🎉</p>`;
+  else {
+    const eu = s.de === me ? 'Você transfere' : NOMES[s.de] + ' transfere';
+    const pra = s.para === me ? 'para você' : 'para ' + NOMES[s.para];
+    topo = `<p>${viewIdx === atual ? 'Se fechasse hoje' : 'Acerto deste fechamento'}</p><p class="big">${eu} ${pra}</p><p class="val">${brl.format(s.valor)}</p>`;
+  }
+  const acoes = ac ? `<span class="done">✓ Acertado em ${dShort.format(D(ac.em))}</span>`
+    : s.valor ? `<div class="act"><button class="main" id="mark">Marcar como acertado</button>${pix[s.para] ? `<button id="copy-pix">Copiar Pix de ${NOMES[s.para]}</button>` : ''}</div>` : '';
+  $('hero').innerHTML = topo + acoes + `<dl><div><dt>Total do casal</dt><dd>${brl.format(total)}</dd></div><div><dt>Custo do Bruno</dt><dd>${brl.format(custoDe(lista, 'B'))}</dd></div><div><dt>Custo da Catharina</dt><dd>${brl.format(custoDe(lista, 'C'))}</dd></div></dl>`;
+  if ($('mark')) $('mark').onclick = () => { store.acerto({ciclo: c.ini, de: s.de, para: s.para, valor: s.valor, em: todayIso, por: me}).then(() => toast('Acerto registrado'), falhou); };
+  if ($('copy-pix')) $('copy-pix').onclick = () => copiar(pix[s.para], 'Chave Pix copiada');
+
+  // rosca por categoria
+  const porCat = {};
+  for (const g of lista) porCat[g.cat] = (porCat[g.cat] || 0) + g.valor;
+  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+  let off = 25, rings = '<circle cx="21" cy="21" r="15.915" fill="none" stroke="var(--fill)" stroke-width="6"/>';
+  for (const [k, v] of cats) { const p = v / total * 100; rings += `<circle cx="21" cy="21" r="15.915" fill="none" stroke="${CAT[k].cor}" stroke-width="6" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="${off}"/>`; off -= p; }
+  $('donut').innerHTML = rings;
+  $('donut').setAttribute('aria-label', 'Gastos por categoria: ' + cats.map(([k, v]) => CAT[k].nome + ' ' + brl.format(v)).join(', '));
+  $('legend').innerHTML = cats.length ? cats.map(([k, v]) => `<li><i style="background:${CAT[k].cor}"></i><span>${CAT[k].ico} ${CAT[k].nome} <small>${pctF.format(v / total)}</small></span><b class="num">${brl.format(v)}</b></li>`).join('') : '<li><span>Sem gastos ainda</span></li>';
+  const prev = viewIdx > 0 ? doCiclo(ciclos[viewIdx - 1]).reduce((a, g) => a + g.valor, 0) : 0;
+  $('cmp-prev').textContent = prev ? (total >= prev ? '▲ ' : '▼ ') + brl.format(Math.abs(total - prev)) + ' vs. anterior' : '';
+
+  // quem pagou
+  const pb = pagoPor(lista, 'B'), pc = pagoPor(lista, 'C'), mx = Math.max(pb, pc, 1);
+  $('people').innerHTML = [['B', pb, 'var(--teal)'], ['C', pc, 'var(--lilac)']].map(([p, v, cor]) =>
+    `<div><div class="bar-top"><span><span class="av av${p}">${p}</span>${NOMES[p]} pagou</span><b class="num">${brl.format(v)}</b></div><div class="track"><div style="width:${v / mx * 100}%;background:${cor}"></div></div></div>`).join('');
+
+  // limites do mês calendário
+  const ref = D(c.ini), ym = iso(ref).slice(0, 7);
+  const doMes = gastos.concat(ciclos.flatMap((cc) => fixosNoCiclo(cc))).filter((g) => g.data.startsWith(ym));
+  const lims = Object.entries(limites).filter(([, v]) => v > 0);
+  $('limits').innerHTML = lims.length ? lims.map(([k, lim]) => {
+    const gasto = doMes.filter((g) => g.cat === k).reduce((a, g) => a + g.valor, 0);
+    const pct = gasto / lim, cor = pct >= 1 ? 'var(--bad)' : pct >= .8 ? 'var(--warn)' : 'var(--teal)';
+    return `<div><div class="bar-top"><span>${CAT[k].ico} ${CAT[k].nome}</span><span class="num"><b>${brl.format(gasto)}</b> <span class="delta">de ${brl.format(lim)}</span></span></div><div class="track"><div style="width:${Math.min(100, pct * 100)}%;background:${cor}"></div></div>${pct >= 1 ? '<div class="delta" style="color:var(--bad);margin-top:4px">Passou do limite</div>' : pct >= .8 ? '<div class="delta" style="color:var(--warn);margin-top:4px">Perto do limite</div>' : ''}</div>`;
+  }).join('') : '<div class="delta">Nenhum limite definido. Crie em Ajustes.</div>';
+
+  // histórico
+  const hist = ciclos.slice(0, atual).map((cc, i) => ({cc, i})).reverse().filter(({cc}) => doCiclo(cc).length);
+  $('history').innerHTML = hist.length ? hist.map(({cc, i}) => {
+    const s2 = saldo(doCiclo(cc)), a = acertos.find((x) => x.ciclo === cc.ini);
+    return `<button class="row" data-ciclo="${i}" style="width:100%;border:0;background:none;text-align:left"><span>${nomeCiclo(cc)}<small>${s2.valor ? NOMES[s2.de] + ' → ' + NOMES[s2.para] + ' · ' + brl.format(s2.valor) : 'Sem acerto'}</small></span><span class="pill" style="${a ? '' : 'background:light-dark(#fff3bf,#3d3210);color:light-dark(#8a5a00,#ffd43b)'}">${a ? 'Acertado' : 'Pendente'}</span></button>`;
+  }).join('') : '<div class="empty">Ainda não há fechamentos anteriores.</div>';
+  for (const b of document.querySelectorAll('[data-ciclo]')) b.onclick = () => { viewIdx = Number(b.dataset.ciclo); renderAll(); scrollTo({top: 0, behavior: 'smooth'}); };
+}
+
+// ---------- lista ----------
+let filtroCat = '';
+function renderLista() {
+  const c = ciclos[viewIdx];
+  const q = $('q').value.trim().toLowerCase();
+  const lista = doCiclo(c).filter((g) => (!filtroCat || g.cat === filtroCat) && (!q || (g.desc + ' ' + (g.viagem || '')).toLowerCase().includes(q)));
+  const usados = [...new Set(doCiclo(c).map((g) => g.cat))];
+  $('cat-filter').innerHTML = `<button data-f="" aria-pressed="${!filtroCat}">Todas</button>` + usados.map((k) => `<button data-f="${k}" aria-pressed="${filtroCat === k}">${CAT[k].ico} ${CAT[k].nome}</button>`).join('');
+  for (const b of $('cat-filter').querySelectorAll('button')) b.onclick = () => { filtroCat = b.dataset.f; renderLista(); };
+  $('list').innerHTML = lista.length ? lista.map((g) => {
+    const quem = `<span class="av av${g.pagou}">${g.pagou}</span>`;
+    const div = g.p === 50 ? '50/50' : g.p === 100 ? 'só de ' + NOMES[g.pagou] : g.p === 0 ? 'todo de ' + NOMES[other(g.pagou)] : g.p + '/' + (100 - g.p);
+    const extra = [g.fixo ? 'fixo' : '', g.parc ? 'parcela ' + g.parc : '', g.viagem || ''].filter(Boolean).join(' · ');
+    return `<div class="exp"><span class="ico">${CAT[g.cat].ico}</span><div><div class="t">${esc(g.desc)}</div><div class="m">${quem}${dShort.format(D(g.data))} · ${div}${extra ? ' · ' + esc(extra) : ''}</div></div><div class="r"><b class="num">${brl.format(g.valor)}</b>${g.fixo ? '<small>automático</small>' : `<button class="del" data-del="${g.id}" aria-label="Apagar ${esc(g.desc)}">Apagar</button>`}</div></div>`;
+  }).join('') : '<div class="empty">Nenhum gasto aqui. Toque em + para lançar.</div>';
+  for (const b of $('list').querySelectorAll('[data-del]')) b.onclick = () => {
+    if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Confirmar'; setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Apagar'; }, 3000); return; }
+    store.apagar(b.dataset.del).then(() => toast('Gasto apagado'), falhou);
+  };
+}
+
+// ---------- viagens ----------
+let trips = [];
+const okSrc = (u) => typeof u === 'string' && /^(https:\/\/|data:image\/)/.test(u);
+const findTrip = (n) => trips.find((t) => t.nome.toLowerCase() === String(n).trim().toLowerCase());
+function coverHTML(t, nome, edit) {
+  const img = t && okSrc(t.foto) ? `<img src="${esc(t.foto)}" alt="Foto de ${esc(nome)}" loading="lazy">` : '<span class="ph">🏍️</span>';
+  return img + `<span class="nm">${esc(nome)}</span>` + (t && t.credito ? `<span class="cred">${esc(t.credito)}</span>` : '') + (edit ? `<button class="chg" data-chg="${esc(nome)}">Trocar foto</button>` : '');
+}
+function renderViagens() {
+  const porViagem = {};
+  for (const t of trips) porViagem[t.nome] = [];
+  for (const g of gastos.filter((x) => x.cat === 'moto')) (porViagem[g.viagem || 'Sem nome'] ||= []).push(g);
+  const last = (l) => l.length ? l.map((g) => g.data).sort().at(-1) : '9999';
+  const ts = Object.entries(porViagem).sort((a, b) => last(b[1]).localeCompare(last(a[1])));
+  $('trip-list').innerHTML = ts.map(([n]) => `<option value="${esc(n)}">`).join('');
+  $('trips').innerHTML = ts.length ? ts.map(([nome, l]) => {
+    const tot = l.reduce((a, g) => a + g.valor, 0), dts = l.map((g) => g.data).sort();
+    const corpo = l.length ? `<div class="trip-h"><span class="m" style="margin:0">${dShort.format(D(dts[0]))}${dts.length > 1 && dts[0] !== dts.at(-1) ? ' a ' + dShort.format(D(dts.at(-1))) : ''}</span><span class="num">${brl.format(tot)}</span></div><div class="m">Bruno pagou ${brl.format(pagoPor(l, 'B'))} · Catharina pagou ${brl.format(pagoPor(l, 'C'))}</div><ul>${l.map((g) => `<li><span><span class="av av${g.pagou}">${g.pagou}</span>${esc(g.desc)}</span><span class="num">${brl.format(g.valor)}</span></li>`).join('')}</ul>`
+      : '<div class="m">Nenhum gasto ainda. Toque em + e escolha a categoria Viagem de moto.</div>';
+    return `<div class="tcard"><div class="cover">${coverHTML(findTrip(nome), nome, true)}</div><div class="trip">${corpo}</div></div>`;
+  }).join('') : '<div class="card empty">Nenhuma viagem ainda. Toque em "+ Nova viagem".</div>';
+  for (const b of $('trips').querySelectorAll('[data-chg]')) b.onclick = () => openTrip(b.dataset.chg);
+}
+
+// folha de nova viagem / trocar foto
+const ts = {edit: null, foto: null, credito: '', modo: 'auto'};
+let tsTimer;
+function tsCover() {
+  const nome = $('ts-nome').value.trim() || 'Sua viagem';
+  $('ts-cover').innerHTML = coverHTML({foto: ts.foto, credito: ts.credito}, nome, false);
+  $('ts-web').setAttribute('aria-pressed', ts.modo === 'web' || (ts.modo === 'auto' && !!ts.foto));
+  $('ts-up').setAttribute('aria-pressed', ts.modo === 'up');
+  $('ts-none').setAttribute('aria-pressed', ts.modo === 'none');
+}
+async function fotoDaInternet(q) {
+  const s = await fetch('https://pt.wikipedia.org/w/rest.php/v1/search/page?q=' + encodeURIComponent(q) + '&limit=1').then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+  const p = s.pages && s.pages[0];
+  if (!p) return null;
+  const sum = await fetch('https://pt.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(p.key)).then((r) => r.json());
+  const t = sum.thumbnail && sum.thumbnail.source;
+  return t ? {url: t.replace(/\/\d+px-/, '/800px-'), credito: 'Foto: Wikipédia · ' + sum.title} : null;
+}
+async function buscar(manual) {
+  const q = $('ts-nome').value.trim();
+  if (!q) { if (manual) { $('ts-err').textContent = 'Digite o destino primeiro.'; $('ts-nome').focus(); } return; }
+  $('ts-msg').textContent = 'Procurando uma foto de ' + q + '…';
+  try {
+    const r = await fotoDaInternet(q);
+    if ($('ts-nome').value.trim() !== q) return;
+    if (r) { ts.foto = r.url; ts.credito = r.credito; ts.modo = 'web'; $('ts-msg').textContent = 'Achamos esta foto. Se não gostar, envie uma de vocês.'; }
+    else $('ts-msg').textContent = 'Não achei foto para esse nome. Tente o nome do lugar mais conhecido ou envie uma de vocês.';
+  } catch (e) {
+    $('ts-msg').textContent = 'Não consegui buscar a foto agora. Confira a internet ou envie uma de vocês.';
+  }
+  tsCover();
+}
+function reduzir(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => { const k = Math.min(1, 800 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', 0.72)); };
+    img.onerror = () => rej(new Error());
+    img.src = URL.createObjectURL(file);
+  });
+}
+function openTrip(nome) {
+  const t = nome ? findTrip(nome) : null;
+  ts.edit = nome || null; ts.foto = t ? t.foto : null; ts.credito = t ? t.credito : ''; ts.modo = t && t.foto ? (t.credito ? 'web' : 'up') : 'auto';
+  $('ts-title').textContent = nome ? 'Trocar foto' : 'Nova viagem';
+  $('ts-nome').value = nome || ''; $('ts-nome').disabled = !!nome;
+  $('ts-err').textContent = ''; $('ts-msg').textContent = nome ? 'Escolha outra foto da internet ou envie uma de vocês.' : 'Digite o destino e a foto aparece sozinha, ou envie uma de vocês.';
+  tsCover(); $('trip-sheet').hidden = false; if (!nome) setTimeout(() => $('ts-nome').focus(), 60);
+}
+const closeTrip = () => { $('trip-sheet').hidden = true; };
+$('new-trip').onclick = () => openTrip(null);
+$('ts-cancel').onclick = closeTrip;
+$('trip-sheet').onclick = (e) => { if (e.target === $('trip-sheet')) closeTrip(); };
+$('ts-nome').oninput = () => { $('ts-err').textContent = ''; tsCover(); if (ts.modo === 'auto' || ts.modo === 'web') { clearTimeout(tsTimer); tsTimer = setTimeout(() => buscar(false), 700); } };
+$('ts-web').onclick = () => buscar(true);
+$('ts-none').onclick = () => { ts.foto = null; ts.credito = ''; ts.modo = 'none'; $('ts-msg').textContent = 'A viagem fica com a capa colorida.'; tsCover(); };
+$('ts-file').onchange = async () => {
+  const f = $('ts-file').files[0]; $('ts-file').value = '';
+  if (!f) return;
+  try { ts.foto = await reduzir(f); ts.credito = ''; ts.modo = 'up'; $('ts-msg').textContent = 'Foto de vocês pronta.'; }
+  catch (e) { $('ts-err').textContent = 'Não consegui abrir essa imagem. Tente outra.'; }
+  tsCover();
+};
+$('trip-form').onsubmit = (e) => {
+  e.preventDefault();
+  const nome = $('ts-nome').value.trim();
+  if (!nome) { $('ts-err').textContent = 'Digite o destino.'; $('ts-nome').focus(); return; }
+  let p;
+  if (ts.edit) { const t = findTrip(ts.edit); p = t ? store.fotoViagem(t.id, ts.foto, ts.credito) : store.novaViagem({nome: ts.edit, foto: ts.foto, credito: ts.credito}); }
+  else { if (findTrip(nome)) { $('ts-err').textContent = 'Essa viagem já existe.'; return; } p = store.novaViagem({nome, foto: ts.foto, credito: ts.credito}); }
+  const edit = ts.edit;
+  p.then(() => { closeTrip(); toast(edit ? 'Foto atualizada' : 'Viagem criada'); }, () => { $('ts-err').textContent = 'Não deu para salvar. Se for foto, tente uma menor.'; });
+};
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('trip-sheet').hidden) closeTrip(); });
+
+// ---------- ajustes ----------
+function renderAjustes() {
+  $('pix-B').value = pix.B; $('pix-C').value = pix.C;
+  $('fixos').innerHTML = fixos.map((f) => `<div class="row"><span>${CAT[f.cat].ico} ${esc(f.desc)}<small>Todo dia ${f.dia} · ${NOMES[f.pagou]} paga a conta · Catharina ${brl.format(f.pagou === 'C' ? f.valor * f.p / 100 : parteDoOutro(f))} · Bruno ${brl.format(f.pagou === 'B' ? f.valor * f.p / 100 : parteDoOutro(f))}</small></span><b class="num">${brl.format(f.valor)}</b></div>`).join('');
+  $('lim-edit').innerHTML = CATS.filter((c) => c[0] !== 'moto').map(([k, ico, nome]) => `<div class="row"><span>${ico} ${nome}</span><span class="num">R$ <input class="inline" style="width:90px" data-lim="${k}" inputmode="decimal" placeholder="sem limite" value="${limites[k] ? String(limites[k]).replace('.', ',') : ''}" aria-label="Limite de ${nome}"></span></div>`).join('');
+  for (const i of document.querySelectorAll('[data-lim]')) i.onchange = () => { const nl = Object.assign({}, limites); const v = parse(i.value); if (v > 0) nl[i.dataset.lim] = r2(v); else delete nl[i.dataset.lim]; store.config({limites: nl}).then(() => toast('Limite salvo'), falhou); };
+}
+$('pix-B').onchange = () => store.config({pix: Object.assign({}, pix, {B: $('pix-B').value.trim().slice(0, 80)})}).then(() => toast('Pix salvo'), falhou);
+$('pix-C').onchange = () => store.config({pix: Object.assign({}, pix, {C: $('pix-C').value.trim().slice(0, 80)})}).then(() => toast('Pix salvo'), falhou);
+
+// ---------- lançar ----------
+const form = {pagou: 'B', p: 50, cat: 'mercado'};
+$('f-parc').innerHTML = Array.from({length: 12}, (_, i) => `<option value="${i + 1}">${i ? i + 1 + 'x' : 'À vista'}</option>`).join('');
+$('f-cat').innerHTML = CATS.map(([k, ico, nome]) => `<button type="button" data-v="${k}" aria-pressed="${k === form.cat}"><span>${ico}</span>${nome}</button>`).join('');
+function syncForm() {
+  for (const b of $('f-pagou').children) b.setAttribute('aria-pressed', b.dataset.v === form.pagou);
+  for (const b of $('f-cat').children) b.setAttribute('aria-pressed', b.dataset.v === form.cat);
+  for (const b of $('f-split').children) b.setAttribute('aria-pressed', Number(b.dataset.v) === form.p);
+  $('f-range').value = form.p;
+  $('trip-fld').hidden = form.cat !== 'moto';
+  const v = parse($('f-valor').value) || 0, n = Number($('f-parc').value) || 1, base = v / n;
+  const a = form.pagou, b = other(a);
+  $('sp-a').innerHTML = `${NOMES[a]} <b>${form.p}%${v ? ' · ' + brl.format(base * form.p / 100) : ''}</b>`;
+  $('sp-b').innerHTML = `${NOMES[b]} <b>${100 - form.p}%${v ? ' · ' + brl.format(base * (100 - form.p) / 100) : ''}</b>`;
+  $('parc-info').textContent = n > 1 && v ? `${n}x de ${brl.format(base)}, uma por mês` : '';
+  $('f-valor').style.width = Math.max(4.5, ($('f-valor').value || '0,00').length + 0.8) + 'ch';
+}
+$('f-pagou').onclick = (e) => { const b = e.target.closest('button'); if (b) { form.pagou = b.dataset.v; syncForm(); } };
+$('f-cat').onclick = (e) => { const b = e.target.closest('button'); if (b) { form.cat = b.dataset.v; syncForm(); } };
+$('f-split').onclick = (e) => { const b = e.target.closest('button'); if (b) { form.p = Number(b.dataset.v); syncForm(); } };
+$('f-range').oninput = () => { form.p = Number($('f-range').value); syncForm(); };
+$('f-valor').oninput = syncForm; $('f-parc').onchange = syncForm;
+function openAdd() { form.pagou = me; form.p = 50; form.cat = 'mercado'; $('f-valor').value = ''; $('f-desc').value = ''; $('f-trip').value = ''; $('f-parc').value = '1'; $('f-data').value = todayIso; $('f-err').textContent = ''; syncForm(); $('sheet').hidden = false; setTimeout(() => $('f-valor').focus(), 60); }
+const closeAdd = () => { $('sheet').hidden = true; };
+$('open-add').onclick = openAdd; $('close-add').onclick = closeAdd;
+$('sheet').onclick = (e) => { if (e.target === $('sheet')) closeAdd(); };
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sheet').hidden) closeAdd(); });
+$('add-form').onsubmit = (e) => {
+  e.preventDefault();
+  const v = r2(parse($('f-valor').value)), desc = $('f-desc').value.trim(), n = Number($('f-parc').value) || 1, data = $('f-data').value || todayIso;
+  if (!(v > 0)) { $('f-err').textContent = 'Coloque o valor.'; $('f-valor').focus(); return; }
+  if (!desc) { $('f-err').textContent = 'Coloque uma descrição.'; $('f-desc').focus(); return; }
+  if (form.cat === 'moto' && !$('f-trip').value.trim()) { $('f-err').textContent = 'Diga de qual viagem é.'; $('f-trip').focus(); return; }
+  const base = r2(v / n), novos = [];
+  for (let i = 0; i < n; i++) {
+    const d = D(data); d.setUTCMonth(d.getUTCMonth() + i);
+    novos.push({desc, valor: i === n - 1 ? r2(v - base * (n - 1)) : base, pagou: form.pagou, p: form.p, cat: form.cat, data: iso(d), parc: n > 1 ? (i + 1) + '/' + n : undefined, viagem: form.cat === 'moto' ? $('f-trip').value.trim() : undefined});
+  }
+  if (form.cat === 'moto' && !findTrip($('f-trip').value)) store.novaViagem({nome: $('f-trip').value.trim(), foto: null, credito: ''}).catch(() => {});
+  const btns = $('add-form').querySelectorAll('[type=submit]'); btns.forEach((b) => { b.disabled = true; });
+  store.lancar(novos.map((g) => Object.assign(g, {por: me}))).then(() => { closeAdd(); toast(n > 1 ? `Lançado em ${n} parcelas` : 'Gasto lançado'); viewIdx = atual; renderAll(); }, () => { $('f-err').textContent = 'Não deu para salvar. Confira a internet e tente de novo.'; }).finally(() => btns.forEach((b) => { b.disabled = false; }));
+};
+
+// ---------- geral ----------
+let tt;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2000); }
+async function copiar(txt, ok) { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { toast('Não deu para copiar aqui'); } }
+$('copy').onclick = () => {
+  const c = ciclos[viewIdx], l = doCiclo(c), s = saldo(l), tot = l.reduce((a, g) => a + g.valor, 0);
+  const txt = [`💜 Custo do casal · ${nomeCiclo(c)} (${faixa(c)})`, '', `Total: ${brl.format(tot)}`, `Bruno pagou ${brl.format(pagoPor(l, 'B'))} · Catharina pagou ${brl.format(pagoPor(l, 'C'))}`, '',
+    s.valor ? `👉 ${NOMES[s.de]} transfere ${brl.format(s.valor)} para ${NOMES[s.para]}` : '👉 Ninguém deve nada', pix[s.para] && s.valor ? `Pix: ${pix[s.para]}` : ''].filter((x, i, a) => x || a[i - 1]).join('\n');
+  copiar(txt, 'Resumo copiado');
+};
+$('prev').onclick = () => { if (viewIdx > 0) { viewIdx--; renderAll(); } };
+$('next').onclick = () => { if (viewIdx < atual) { viewIdx++; renderAll(); } };
+$('q').oninput = renderLista;
+window.app = {
+  setMe(p, email) { me = p; $('hello').textContent = 'Olá, ' + NOMES[p]; $('conta-email').textContent = email; renderAll(); },
+  setGastos(v) { gastos = v; renderAll(); },
+  setTrips(v) { trips = v; renderViagens(); },
+  setAcertos(v) { acertos = v; renderInicio(); },
+  setConfig(c) { fixos = Array.isArray(c.fixos) ? c.fixos : []; limites = c.limites || {}; pix = Object.assign({B: '', C: ''}, c.pix || {}); renderAll(); }
+};
+$('sair').onclick = () => store.sair && store.sair();
+setTimeout(() => { if ($('login-msg').textContent === 'Carregando…') $('login-msg').textContent = 'Não deu para conectar. Confira a internet e abra o app de novo.'; }, 15000);
+
+const tabs = [...document.querySelectorAll('[data-tab]')];
+function go(n) { if (!['inicio', 'lista', 'viagens', 'ajustes'].includes(n)) n = 'inicio'; for (const t of tabs) t.setAttribute('aria-selected', t.dataset.tab === n); for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== 'v-' + n; document.querySelector('.cycle').hidden = n === 'viagens' || n === 'ajustes'; }
+for (const t of tabs) t.onclick = () => { go(t.dataset.tab); try { history.replaceState(null, '', '#' + t.dataset.tab); } catch (e) {} scrollTo({top: 0}); };
+addEventListener('hashchange', () => go(location.hash.slice(1)));
+
+function renderAll() { renderInicio(); renderLista(); renderViagens(); renderAjustes(); }
+renderAll(); go(location.hash.slice(1));
+}
+</script>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeFirestore, getFirestore, persistentLocalCache, collection, doc, onSnapshot, addDoc, deleteDoc, setDoc, updateDoc, writeBatch, serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const fb = initializeApp({
+  apiKey: 'AIzaSyBUsw-CYZ01wH5nBNWC3FAKZ0TX0FYzC3c',
+  authDomain: 'custo-casal.firebaseapp.com',
+  projectId: 'custo-casal',
+  storageBucket: 'custo-casal.firebasestorage.app',
+  messagingSenderId: '258105096867',
+  appId: '1:258105096867:web:31525da03e29e18f8edd16'
+});
+const auth = getAuth(fb);
+let db;
+try { db = initializeFirestore(fb, {localCache: persistentLocalCache()}); } catch (e) { db = getFirestore(fb); }
+
+const CASAL = {'sabcrew@gmail.com': 'B', 'catharinahosana@gmail.com': 'C'};
+const FIXOS_PADRAO = [{id: 'f1', desc: 'YouTube Premium', valor: 53.90, pagou: 'B', p: 60, cat: 'assin', dia: 25}];
+const $ = (id) => document.getElementById(id);
+const gastosCol = collection(db, 'casal', 'dados', 'gastos');
+const viagensCol = collection(db, 'casal', 'dados', 'viagens');
+const acertosCol = collection(db, 'casal', 'dados', 'acertos');
+const cfgRef = doc(db, 'casal', 'config');
+const limpa = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+Object.assign(window.store, {
+  lancar(lista) { const b = writeBatch(db); for (const g of lista) b.set(doc(gastosCol), limpa(Object.assign({}, g, {em: serverTimestamp()}))); return b.commit(); },
+  apagar(id) { return deleteDoc(doc(gastosCol, id)); },
+  acerto(a) { return setDoc(doc(acertosCol, a.ciclo), Object.assign({}, a, {registrado: serverTimestamp()})); },
+  novaViagem(t) { return addDoc(viagensCol, limpa(Object.assign({}, t, {em: serverTimestamp()}))); },
+  fotoViagem(id, foto, credito) { return updateDoc(doc(viagensCol, id), {foto: foto || null, credito: credito || ''}); },
+  config(patch) { return updateDoc(cfgRef, patch); },
+  sair() { return signOut(auth); }
+});
+
+function tela(msg, entrar, outra) {
+  $('login').hidden = false; $('login-msg').textContent = msg;
+  $('login-btn').hidden = !entrar; $('login-out').hidden = !outra;
+}
+$('login-btn').onclick = async () => {
+  $('login-btn').disabled = true;
+  const prov = new GoogleAuthProvider(); prov.setCustomParameters({prompt: 'select_account'});
+  try { await signInWithPopup(auth, prov); }
+  catch (e) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) { await signInWithRedirect(auth, prov); return; }
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') tela('Não deu para entrar agora. Tente de novo.', true, false);
+  }
+  $('login-btn').disabled = false;
+};
+$('login-out').onclick = () => signOut(auth);
+getRedirectResult(auth).catch(() => {});
+
+let ouvindo = [];
+function pararDeOuvir() { ouvindo.forEach((u) => u()); ouvindo = []; }
+function ouvir() {
+  const erro = () => { $('hello').textContent = 'Sem conexão com o banco agora'; };
+  ouvindo.push(onSnapshot(gastosCol, (s) => window.app.setGastos(s.docs.map((d) => { const x = d.data(); return {id: d.id, desc: String(x.desc || ''), valor: Number(x.valor) || 0, pagou: x.pagou === 'C' ? 'C' : 'B', p: Number.isFinite(x.p) ? x.p : 50, cat: x.cat || 'outros', data: String(x.data || ''), parc: x.parc, viagem: x.viagem}; }).filter((g) => /^\d{4}-\d{2}-\d{2}$/.test(g.data))), erro));
+  ouvindo.push(onSnapshot(viagensCol, (s) => window.app.setTrips(s.docs.map((d) => ({id: d.id, nome: String(d.data().nome || ''), foto: d.data().foto || null, credito: d.data().credito || ''})).filter((t) => t.nome)), erro));
+  ouvindo.push(onSnapshot(acertosCol, (s) => window.app.setAcertos(s.docs.map((d) => d.data())), erro));
+  ouvindo.push(onSnapshot(cfgRef, (s) => {
+    if (!s.exists()) { if (!s.metadata.fromCache) setDoc(cfgRef, {fixos: FIXOS_PADRAO, limites: {}, pix: {B: '', C: ''}}); return; }
+    window.app.setConfig(s.data());
+  }, erro));
+}
+
+onAuthStateChanged(auth, (u) => {
+  pararDeOuvir();
+  if (!u) { tela('Entre com a sua conta Google para ver os gastos do casal.', true, false); return; }
+  const quem = CASAL[(u.email || '').toLowerCase()];
+  if (!quem || !u.emailVerified) { tela('A conta ' + (u.email || '') + ' não tem acesso a este app.', false, true); return; }
+  $('login').hidden = true;
+  window.app.setMe(quem, u.email);
+  ouvir();
+});
+</script>
+</body>
+</html>
