@@ -172,7 +172,7 @@ h1{font-size:32px;font-weight:700;line-height:1.1;margin:4px 0 10px}
 <p class="h2"><span>Fechamentos</span></p>
 <div class="group"><div class="row"><span>Datas de acerto<small>Todo dia 25 e no 5º dia útil de cada mês</small></span></div></div>
 <p class="h2"><span>Conta</span></p>
-<div class="group"><div class="row"><span>Conectado como<small id="conta-email">—</small></span><button class="copy-btn" id="sair">Sair</button></div><div class="row"><span>Acesso<small>Só as contas Google do Bruno e da Catharina abrem o app</small></span></div><div class="row"><span>Versão</span><span class="pill">v1</span></div></div>
+<div class="group"><div class="row"><span>Conectado como<small id="conta-email">—</small></span><button class="copy-btn" id="sair">Sair</button></div><div class="row"><span>Acesso<small>Só as contas Google do Bruno e da Catharina abrem o app</small></span></div><div class="row"><span>Versão</span><span class="pill">v1.1</span></div></div>
 </section>
 </main>
 
@@ -259,6 +259,9 @@ input[type=range]{width:100%;accent-color:var(--lilac);margin:10px 0 0}
 .picks span{font-size:22px}
 .picks [aria-pressed=true]{background:var(--lav);color:var(--lavink);font-weight:600;box-shadow:inset 0 0 0 2px var(--lilac)}
 .picks label:focus-within{outline:2px solid var(--lilac)}
+.danger{display:block;width:100%;border:0;background:transparent;color:var(--bad);border-radius:12px;min-height:46px;font-size:16px;font-weight:600;margin-top:8px}
+.danger.armed{background:var(--bad);color:#fff}
+.picks b{font-weight:inherit}
 </style>
 <div class="sheet" id="trip-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ts-title">
 <form id="trip-form" autocomplete="off">
@@ -267,12 +270,14 @@ input[type=range]{width:100%;accent-color:var(--lilac);margin:10px 0 0}
 <div class="cover big" id="ts-cover"></div>
 <p class="note" id="ts-msg" style="margin:4px 4px 0">Digite o destino e a foto aparece sozinha, ou envie uma de vocês.</p>
 <div class="picks">
-<button type="button" id="ts-web"><span>🌐</span>Foto da internet</button>
+<button type="button" id="ts-web"><span>🌐</span><b id="ts-web-lbl">Foto da internet</b></button>
 <label id="ts-up"><span>📷</span>Nossa foto<input type="file" accept="image/*" id="ts-file" hidden></label>
 <button type="button" id="ts-none"><span>🎨</span>Sem foto</button>
 </div>
 <p class="err" id="ts-err" role="alert"></p>
 <button class="save" type="submit">Salvar viagem</button>
+<button type="button" class="danger" id="ts-del" hidden>Excluir viagem</button>
+<p class="note" id="ts-delinfo" style="text-align:center;margin:2px 0 0"></p>
 </form>
 </div>
 
@@ -441,9 +446,12 @@ function renderLista() {
 let trips = [];
 const okSrc = (u) => typeof u === 'string' && /^(https:\/\/|data:image\/)/.test(u);
 const findTrip = (n) => trips.find((t) => t.nome.toLowerCase() === String(n).trim().toLowerCase());
+const fixUrl = (u) => typeof u === 'string' ? u.replace(/\/800px-/, '/960px-') : u;
+const gastosDaViagem = (nome) => gastos.filter((g) => g.cat === 'moto' && (g.viagem || 'Sem nome').toLowerCase() === String(nome).toLowerCase());
 function coverHTML(t, nome, edit) {
-  const img = t && okSrc(t.foto) ? `<img src="${esc(t.foto)}" alt="Foto de ${esc(nome)}" loading="lazy">` : '<span class="ph">🏍️</span>';
-  return img + `<span class="nm">${esc(nome)}</span>` + (t && t.credito ? `<span class="cred">${esc(t.credito)}</span>` : '') + (edit ? `<button class="chg" data-chg="${esc(nome)}">Trocar foto</button>` : '');
+  const src = fixUrl(t && t.foto);
+  const img = okSrc(src) ? `<img src="${esc(src)}" alt="Foto de ${esc(nome)}" loading="lazy">` : '<span class="ph">🏍️</span>';
+  return img + `<span class="nm">${esc(nome)}</span>` + (t && t.credito ? `<span class="cred">${esc(t.credito)}</span>` : '') + (edit ? `<button class="chg" data-chg="${esc(nome)}">Editar</button>` : '');
 }
 function renderViagens() {
   const porViagem = {};
@@ -471,27 +479,53 @@ function tsCover() {
   $('ts-up').setAttribute('aria-pressed', ts.modo === 'up');
   $('ts-none').setAttribute('aria-pressed', ts.modo === 'none');
 }
-async function fotoDaInternet(q) {
-  const s = await fetch('https://pt.wikipedia.org/w/rest.php/v1/search/page?q=' + encodeURIComponent(q) + '&limit=1').then((r) => { if (!r.ok) throw new Error(); return r.json(); });
-  const p = s.pages && s.pages[0];
-  if (!p) return null;
-  const sum = await fetch('https://pt.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(p.key)).then((r) => r.json());
-  const t = sum.thumbnail && sum.thumbnail.source;
-  return t ? {url: t.replace(/\/\d+px-/, '/800px-'), credito: 'Foto: Wikipédia · ' + sum.title} : null;
+let cands = [], candIdx = -1, candQ = '';
+const semTags = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+function carrega(u) { return new Promise((res) => { const i = new Image(); const to = setTimeout(() => res(false), 9000); i.onload = () => { clearTimeout(to); res(i.naturalWidth > 0); }; i.onerror = () => { clearTimeout(to); res(false); }; i.src = u; }); }
+async function fotosDaInternet(q) {
+  const out = []; let ok = 0;
+  try {
+    const s = await fetch('https://pt.wikipedia.org/w/rest.php/v1/search/page?q=' + encodeURIComponent(q) + '&limit=1').then((r) => r.json()); ok++;
+    const p = s.pages && s.pages[0];
+    if (p) { const sum = await fetch('https://pt.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(p.key)).then((r) => r.json()); const t = sum.thumbnail && sum.thumbnail.source; if (t) out.push({url: t.replace(/\/\d+px-/, '/960px-'), alt: t, credito: 'Foto: Wikipédia · ' + semTags(sum.title)}); }
+  } catch (e) {}
+  try {
+    const r = await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=960').then((x) => x.json()); ok++;
+    const pages = Object.values((r.query && r.query.pages) || {}).sort((a, b) => a.index - b.index);
+    for (const pg of pages) {
+      const ii = pg.imageinfo && pg.imageinfo[0];
+      if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || !ii.thumburl) continue;
+      const m = ii.extmetadata || {};
+      const autor = semTags(m.Artist && m.Artist.value).slice(0, 40), lic = semTags(m.LicenseShortName && m.LicenseShortName.value);
+      out.push({url: ii.thumburl, credito: 'Foto: ' + [autor, lic, 'Wikimedia Commons'].filter(Boolean).join(' · ')});
+    }
+  } catch (e) {}
+  if (!ok) throw new Error('offline');
+  return out;
 }
 async function buscar(manual) {
   const q = $('ts-nome').value.trim();
   if (!q) { if (manual) { $('ts-err').textContent = 'Digite o destino primeiro.'; $('ts-nome').focus(); } return; }
-  $('ts-msg').textContent = 'Procurando uma foto de ' + q + '…';
-  try {
-    const r = await fotoDaInternet(q);
+  if (q !== candQ) {
+    $('ts-msg').textContent = 'Procurando fotos de ' + q + '…';
+    try { cands = await fotosDaInternet(q); candQ = q; candIdx = -1; }
+    catch (e) { cands = []; candQ = ''; $('ts-msg').textContent = 'Não consegui buscar fotos agora. Confira a internet ou envie uma de vocês.'; tsCover(); return; }
     if ($('ts-nome').value.trim() !== q) return;
-    if (r) { ts.foto = r.url; ts.credito = r.credito; ts.modo = 'web'; $('ts-msg').textContent = 'Achamos esta foto. Se não gostar, envie uma de vocês.'; }
-    else $('ts-msg').textContent = 'Não achei foto para esse nome. Tente o nome do lugar mais conhecido ou envie uma de vocês.';
-  } catch (e) {
-    $('ts-msg').textContent = 'Não consegui buscar a foto agora. Confira a internet ou envie uma de vocês.';
   }
-  tsCover();
+  if (!cands.length) { $('ts-msg').textContent = 'Não achei foto para esse nome. Tente o nome mais conhecido do lugar ou envie uma de vocês.'; tsCover(); return; }
+  $('ts-msg').textContent = 'Carregando a foto…';
+  for (let k = 0; k < cands.length; k++) {
+    candIdx = (candIdx + 1) % cands.length;
+    const c = cands[candIdx];
+    let url = c.url;
+    if (!(await carrega(url))) { if (c.alt && await carrega(c.alt)) url = c.alt; else continue; }
+    if ($('ts-nome').value.trim() !== q) return;
+    ts.foto = url; ts.credito = c.credito; ts.modo = 'web';
+    $('ts-msg').textContent = cands.length > 1 ? `Foto ${candIdx + 1} de ${cands.length}. Toque em "Outra foto" para ver a próxima.` : 'Achamos esta foto. Se não gostar, envie uma de vocês.';
+    $('ts-web-lbl').textContent = cands.length > 1 ? 'Outra foto' : 'Foto da internet';
+    tsCover(); return;
+  }
+  $('ts-msg').textContent = 'As fotos encontradas não abriram. Envie uma de vocês.'; tsCover();
 }
 function reduzir(file) {
   return new Promise((res, rej) => {
@@ -503,17 +537,21 @@ function reduzir(file) {
 }
 function openTrip(nome) {
   const t = nome ? findTrip(nome) : null;
-  ts.edit = nome || null; ts.foto = t ? t.foto : null; ts.credito = t ? t.credito : ''; ts.modo = t && t.foto ? (t.credito ? 'web' : 'up') : 'auto';
-  $('ts-title').textContent = nome ? 'Trocar foto' : 'Nova viagem';
-  $('ts-nome').value = nome || ''; $('ts-nome').disabled = !!nome;
-  $('ts-err').textContent = ''; $('ts-msg').textContent = nome ? 'Escolha outra foto da internet ou envie uma de vocês.' : 'Digite o destino e a foto aparece sozinha, ou envie uma de vocês.';
+  ts.edit = nome || null; ts.id = t ? t.id : null; ts.foto = t ? fixUrl(t.foto) : null; ts.credito = t ? t.credito : ''; ts.modo = t && t.foto ? (t.credito ? 'web' : 'up') : 'auto';
+  cands = []; candQ = ''; candIdx = -1; $('ts-web-lbl').textContent = 'Foto da internet';
+  $('ts-title').textContent = nome ? 'Editar viagem' : 'Nova viagem';
+  $('ts-nome').value = nome || ''; $('ts-nome').disabled = false;
+  const qtd = nome ? gastosDaViagem(nome).length : 0;
+  $('ts-del').hidden = !nome; $('ts-del').disabled = false; $('ts-del').classList.remove('armed'); $('ts-del').textContent = 'Excluir viagem';
+  $('ts-delinfo').textContent = !nome ? '' : qtd === 1 ? 'Se excluir, o gasto desta viagem continua nos fechamentos, na categoria Outros.' : qtd ? `Se excluir, os ${qtd} gastos desta viagem continuam nos fechamentos, na categoria Outros.` : 'Esta viagem ainda não tem gastos.';
+  $('ts-err').textContent = ''; $('ts-msg').textContent = nome ? 'Mude o nome ou a foto. Para buscar outra foto, toque em Foto da internet.' : 'Digite o destino e a foto aparece sozinha, ou envie uma de vocês.';
   tsCover(); $('trip-sheet').hidden = false; if (!nome) setTimeout(() => $('ts-nome').focus(), 60);
 }
 const closeTrip = () => { $('trip-sheet').hidden = true; };
 $('new-trip').onclick = () => openTrip(null);
 $('ts-cancel').onclick = closeTrip;
 $('trip-sheet').onclick = (e) => { if (e.target === $('trip-sheet')) closeTrip(); };
-$('ts-nome').oninput = () => { $('ts-err').textContent = ''; tsCover(); if (ts.modo === 'auto' || ts.modo === 'web') { clearTimeout(tsTimer); tsTimer = setTimeout(() => buscar(false), 700); } };
+$('ts-nome').oninput = () => { $('ts-err').textContent = ''; tsCover(); if (!ts.edit && (ts.modo === 'auto' || ts.modo === 'web')) { clearTimeout(tsTimer); tsTimer = setTimeout(() => buscar(false), 700); } };
 $('ts-web').onclick = () => buscar(true);
 $('ts-none').onclick = () => { ts.foto = null; ts.credito = ''; ts.modo = 'none'; $('ts-msg').textContent = 'A viagem fica com a capa colorida.'; tsCover(); };
 $('ts-file').onchange = async () => {
@@ -528,10 +566,20 @@ $('trip-form').onsubmit = (e) => {
   const nome = $('ts-nome').value.trim();
   if (!nome) { $('ts-err').textContent = 'Digite o destino.'; $('ts-nome').focus(); return; }
   let p;
-  if (ts.edit) { const t = findTrip(ts.edit); p = t ? store.fotoViagem(t.id, ts.foto, ts.credito) : store.novaViagem({nome: ts.edit, foto: ts.foto, credito: ts.credito}); }
+  if (ts.edit) {
+    if (nome.toLowerCase() !== ts.edit.toLowerCase() && (findTrip(nome) || gastosDaViagem(nome).length)) { $('ts-err').textContent = 'Já existe uma viagem com esse nome.'; return; }
+    const ids = nome !== ts.edit ? gastosDaViagem(ts.edit).map((g) => g.id) : [];
+    p = store.salvarViagem({id: ts.id, nome, foto: ts.foto, credito: ts.credito}, ids);
+  }
   else { if (findTrip(nome)) { $('ts-err').textContent = 'Essa viagem já existe.'; return; } p = store.novaViagem({nome, foto: ts.foto, credito: ts.credito}); }
   const edit = ts.edit;
-  p.then(() => { closeTrip(); toast(edit ? 'Foto atualizada' : 'Viagem criada'); }, () => { $('ts-err').textContent = 'Não deu para salvar. Se for foto, tente uma menor.'; });
+  p.then(() => { closeTrip(); toast(edit ? 'Viagem atualizada' : 'Viagem criada'); }, () => { $('ts-err').textContent = 'Não deu para salvar. Se for foto, tente uma menor.'; });
+};
+$('ts-del').onclick = () => {
+  const b = $('ts-del');
+  if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Toque de novo para excluir'; setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Excluir viagem'; }, 4000); return; }
+  b.disabled = true;
+  store.excluirViagem(ts.id, gastosDaViagem(ts.edit).map((g) => g.id)).then(() => { closeTrip(); toast('Viagem excluída'); }, () => { $('ts-err').textContent = 'Não deu para excluir. Confira a internet.'; b.disabled = false; });
 };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('trip-sheet').hidden) closeTrip(); });
 
@@ -624,7 +672,7 @@ renderAll(); go(location.hash.slice(1));
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {initializeFirestore, getFirestore, persistentLocalCache, collection, doc, onSnapshot, addDoc, deleteDoc, setDoc, updateDoc, writeBatch, serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeFirestore, getFirestore, persistentLocalCache, collection, doc, onSnapshot, addDoc, deleteDoc, setDoc, updateDoc, writeBatch, serverTimestamp, deleteField} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const fb = initializeApp({
   apiKey: 'AIzaSyBUsw-CYZ01wH5nBNWC3FAKZ0TX0FYzC3c',
@@ -654,6 +702,8 @@ Object.assign(window.store, {
   novaViagem(t) { return addDoc(viagensCol, limpa(Object.assign({}, t, {em: serverTimestamp()}))); },
   fotoViagem(id, foto, credito) { return updateDoc(doc(viagensCol, id), {foto: foto || null, credito: credito || ''}); },
   config(patch) { return updateDoc(cfgRef, patch); },
+  salvarViagem(t, ids) { const b = writeBatch(db); const dados = {nome: t.nome, foto: t.foto || null, credito: t.credito || ''}; if (t.id) b.update(doc(viagensCol, t.id), dados); else b.set(doc(viagensCol), Object.assign(dados, {em: serverTimestamp()})); for (const id of ids) b.update(doc(gastosCol, id), {viagem: t.nome}); return b.commit(); },
+  excluirViagem(id, ids) { const b = writeBatch(db); if (id) b.delete(doc(viagensCol, id)); for (const g of ids) b.update(doc(gastosCol, g), {cat: 'outros', viagem: deleteField()}); return b.commit(); },
   sair() { return signOut(auth); }
 });
 
