@@ -172,7 +172,7 @@ h1{font-size:32px;font-weight:700;line-height:1.1;margin:4px 0 10px}
 <p class="h2"><span>Fechamentos</span></p>
 <div class="group"><div class="row"><span>Datas de acerto<small>Todo dia 25 e no 5º dia útil de cada mês</small></span></div></div>
 <p class="h2"><span>Conta</span></p>
-<div class="group"><div class="row"><span>Conectado como<small id="conta-email">—</small></span><button class="copy-btn" id="sair">Sair</button></div><div class="row"><span>Acesso<small>Só as contas Google do Bruno e da Catharina abrem o app</small></span></div><div class="row"><span>Versão</span><span class="pill">v1.1</span></div></div>
+<div class="group"><div class="row"><span>Conectado como<small id="conta-email">—</small></span><button class="copy-btn" id="sair">Sair</button></div><div class="row"><span>Acesso<small>Só as contas Google do Bruno e da Catharina abrem o app</small></span></div><div class="row"><span>Versão</span><span class="pill">v1.2</span></div></div>
 </section>
 </main>
 
@@ -345,7 +345,9 @@ function fixosNoCiclo(c) {
     const a = D(c.ini), b = D(c.fim);
     for (let y = a.getUTCFullYear(), m = a.getUTCMonth(); Date.UTC(y, m, 1) < b; m === 11 ? (y++, m = 0) : m++) {
       const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-      const d = iso(new Date(Date.UTC(y, m, Math.min(f.dia, last))));
+      const ym = y + '-' + String(m + 1).padStart(2, '0');
+      const dia = f.diaAntigo && f.mudouEm && ym < f.mudouEm ? f.diaAntigo : f.dia;
+      const d = iso(new Date(Date.UTC(y, m, Math.min(dia, last))));
       if (d >= c.ini && d < c.fim) out.push({id: f.id + d, desc: f.desc, valor: f.valor, pagou: f.pagou, p: f.p, cat: f.cat, data: d, fixo: true});
     }
   }
@@ -586,7 +588,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('trip-sheet').
 // ---------- ajustes ----------
 function renderAjustes() {
   $('pix-B').value = pix.B; $('pix-C').value = pix.C;
-  $('fixos').innerHTML = fixos.map((f) => `<div class="row"><span>${CAT[f.cat].ico} ${esc(f.desc)}<small>Todo dia ${f.dia} · ${NOMES[f.pagou]} paga a conta · Catharina ${brl.format(f.pagou === 'C' ? f.valor * f.p / 100 : parteDoOutro(f))} · Bruno ${brl.format(f.pagou === 'B' ? f.valor * f.p / 100 : parteDoOutro(f))}</small></span><b class="num">${brl.format(f.valor)}</b></div>`).join('');
+  $('fixos').innerHTML = fixos.map((f) => `<div class="row"><span>${CAT[f.cat].ico} ${esc(f.desc)}<small>Cobra todo dia ${f.dia} · entra no acerto ${f.dia >= 10 && f.dia < 25 ? 'do dia 25' : 'do 5º dia útil'} · ${NOMES[f.pagou]} paga a conta · Catharina ${brl.format(f.pagou === 'C' ? f.valor * f.p / 100 : parteDoOutro(f))} · Bruno ${brl.format(f.pagou === 'B' ? f.valor * f.p / 100 : parteDoOutro(f))}</small></span><b class="num">${brl.format(f.valor)}</b></div>`).join('');
   $('lim-edit').innerHTML = CATS.filter((c) => c[0] !== 'moto').map(([k, ico, nome]) => `<div class="row"><span>${ico} ${nome}</span><span class="num">R$ <input class="inline" style="width:90px" data-lim="${k}" inputmode="decimal" placeholder="sem limite" value="${limites[k] ? String(limites[k]).replace('.', ',') : ''}" aria-label="Limite de ${nome}"></span></div>`).join('');
   for (const i of document.querySelectorAll('[data-lim]')) i.onchange = () => { const nl = Object.assign({}, limites); const v = parse(i.value); if (v > 0) nl[i.dataset.lim] = r2(v); else delete nl[i.dataset.lim]; store.config({limites: nl}).then(() => toast('Limite salvo'), falhou); };
 }
@@ -687,7 +689,7 @@ let db;
 try { db = initializeFirestore(fb, {localCache: persistentLocalCache()}); } catch (e) { db = getFirestore(fb); }
 
 const CASAL = {'sabcrew@gmail.com': 'B', 'catharinahosana@gmail.com': 'C'};
-const FIXOS_PADRAO = [{id: 'f1', desc: 'YouTube Premium', valor: 53.90, pagou: 'B', p: 60, cat: 'assin', dia: 25}];
+const FIXOS_PADRAO = [{id: 'f1', desc: 'YouTube Premium', valor: 53.90, pagou: 'B', p: 60, cat: 'assin', dia: 15}];
 const $ = (id) => document.getElementById(id);
 const gastosCol = collection(db, 'casal', 'dados', 'gastos');
 const viagensCol = collection(db, 'casal', 'dados', 'viagens');
@@ -733,7 +735,12 @@ function ouvir() {
   ouvindo.push(onSnapshot(acertosCol, (s) => window.app.setAcertos(s.docs.map((d) => d.data())), erro));
   ouvindo.push(onSnapshot(cfgRef, (s) => {
     if (!s.exists()) { if (!s.metadata.fromCache) setDoc(cfgRef, {fixos: FIXOS_PADRAO, limites: {}, pix: {B: '', C: ''}}); return; }
-    window.app.setConfig(s.data());
+    const cfg = s.data();
+    const fx = Array.isArray(cfg.fixos) ? cfg.fixos : [];
+    if (!s.metadata.fromCache && fx.some((f) => f.id === 'f1' && f.dia === 25 && !f.mudouEm)) {
+      updateDoc(cfgRef, {fixos: fx.map((f) => f.id === 'f1' && f.dia === 25 && !f.mudouEm ? Object.assign({}, f, {dia: 15, diaAntigo: 25, mudouEm: '2026-12'}) : f)}).catch(() => {});
+    }
+    window.app.setConfig(cfg);
   }, erro));
 }
 
