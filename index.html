@@ -170,9 +170,9 @@ h1{font-size:32px;font-weight:700;line-height:1.1;margin:4px 0 10px}
 <p class="h2"><span>Limite mensal por categoria</span></p>
 <div class="group" id="lim-edit"></div>
 <p class="h2"><span>Fechamentos</span></p>
-<div class="group"><div class="row"><span>Datas de acerto<small>Todo dia 25 e no 5º dia útil de cada mês</small></span></div></div>
+<div class="group"><div class="row"><span>Datas de acerto<small>Uma vez por mês, no 5º dia útil</small></span></div></div>
 <p class="h2"><span>Conta</span></p>
-<div class="group"><div class="row"><span>Conectado como<small id="conta-email">—</small></span><button class="copy-btn" id="sair">Sair</button></div><div class="row"><span>Acesso<small>Só as contas Google do Bruno e da Catharina abrem o app</small></span></div><div class="row"><span>Versão</span><span class="pill">v1.2</span></div></div>
+<div class="group"><div class="row"><span>Conectado como<small id="conta-email">—</small></span><button class="copy-btn" id="sair">Sair</button></div><div class="row"><span>Acesso<small>Só as contas Google do Bruno e da Catharina abrem o app</small></span></div><div class="row"><span>Versão</span><span class="pill">v1.3</span></div></div>
 </section>
 </main>
 
@@ -327,9 +327,9 @@ let gastos = [];
 const store = window.store = {};
 const falhou = () => toast('Não deu para salvar. Confira a internet.');
 
-// ---------- fechamentos: dia 25 e 5º dia útil ----------
+// ---------- fechamentos: 5º dia útil de cada mês ----------
 function quintoUtil(y, m) { let n = 0; for (let d = 1; d <= 15; d++) { const wd = new Date(Date.UTC(y, m, d)).getUTCDay(); if (wd !== 0 && wd !== 6 && ++n === 5) return d; } return 7; }
-function fechamentos(y0, m0, meses) { const out = []; for (let i = 0; i < meses; i++) { const y = y0 + Math.floor((m0 + i) / 12), m = (m0 + i) % 12; out.push(iso(new Date(Date.UTC(y, m, quintoUtil(y, m)))), iso(new Date(Date.UTC(y, m, 25)))); } return out.sort(); }
+function fechamentos(y0, m0, meses) { const out = []; for (let i = 0; i < meses; i++) { const y = y0 + Math.floor((m0 + i) / 12), m = (m0 + i) % 12; out.push(iso(new Date(Date.UTC(y, m, quintoUtil(y, m))))); } return out.sort(); }
 const agora = new Date();
 const FECH = fechamentos(2026, 10, (agora.getFullYear() - 2026) * 12 + agora.getMonth() - 10 + 4);
 const ciclos = FECH.slice(0, -1).map((ini, i) => ({ini, fim: FECH[i + 1]}));
@@ -368,7 +368,7 @@ const custoDe = (lista, p) => lista.reduce((a, g) => a + (g.pagou === p ? g.valo
 function renderInicio() {
   const c = ciclos[viewIdx], lista = doCiclo(c), s = saldo(lista);
   const total = lista.reduce((a, g) => a + g.valor, 0);
-  const ac = acertos.find((a) => a.ciclo === c.ini);
+  const ac = acertos.find((a) => a.ciclo >= c.ini && a.ciclo < c.fim);
   $('cyc-name').textContent = nomeCiclo(c) + (viewIdx === atual ? ' · atual' : '');
   $('cyc-range').textContent = faixa(c);
   $('prev').disabled = viewIdx === 0; $('next').disabled = viewIdx >= atual;
@@ -416,7 +416,7 @@ function renderInicio() {
   // histórico
   const hist = ciclos.slice(0, atual).map((cc, i) => ({cc, i})).reverse().filter(({cc}) => doCiclo(cc).length);
   $('history').innerHTML = hist.length ? hist.map(({cc, i}) => {
-    const s2 = saldo(doCiclo(cc)), a = acertos.find((x) => x.ciclo === cc.ini);
+    const s2 = saldo(doCiclo(cc)), a = acertos.find((x) => x.ciclo >= cc.ini && x.ciclo < cc.fim);
     return `<button class="row" data-ciclo="${i}" style="width:100%;border:0;background:none;text-align:left"><span>${nomeCiclo(cc)}<small>${s2.valor ? NOMES[s2.de] + ' → ' + NOMES[s2.para] + ' · ' + brl.format(s2.valor) : 'Sem acerto'}</small></span><span class="pill" style="${a ? '' : 'background:light-dark(#fff3bf,#3d3210);color:light-dark(#8a5a00,#ffd43b)'}">${a ? 'Acertado' : 'Pendente'}</span></button>`;
   }).join('') : '<div class="empty">Ainda não há fechamentos anteriores.</div>';
   for (const b of document.querySelectorAll('[data-ciclo]')) b.onclick = () => { viewIdx = Number(b.dataset.ciclo); renderAll(); scrollTo({top: 0, behavior: 'smooth'}); };
@@ -587,7 +587,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('trip-sheet').
 // ---------- ajustes ----------
 function renderAjustes() {
   $('pix-B').value = pix.B; $('pix-C').value = pix.C;
-  $('fixos').innerHTML = fixos.map((f) => `<div class="row"><span>${CAT[f.cat].ico} ${esc(f.desc)}<small>Aparece na fatura todo dia ${f.dia}${f.vence ? ' · fatura vence dia ' + f.vence : ''} · entra no acerto ${(f.noCicloDia || f.dia) >= 10 && (f.noCicloDia || f.dia) < 25 ? 'do dia 25' : 'do 5º dia útil'} · ${NOMES[f.pagou]} paga a conta · Catharina ${brl.format(f.pagou === 'C' ? f.valor * f.p / 100 : parteDoOutro(f))} · Bruno ${brl.format(f.pagou === 'B' ? f.valor * f.p / 100 : parteDoOutro(f))}</small></span><b class="num">${brl.format(f.valor)}</b></div>`).join('');
+  $('fixos').innerHTML = fixos.map((f) => `<div class="row"><span>${CAT[f.cat].ico} ${esc(f.desc)}<small>Aparece na fatura todo dia ${f.dia}${f.vence ? ' · fatura vence dia ' + f.vence : ''} · entra no acerto do 5º dia útil · ${NOMES[f.pagou]} paga a conta · Catharina ${brl.format(f.pagou === 'C' ? f.valor * f.p / 100 : parteDoOutro(f))} · Bruno ${brl.format(f.pagou === 'B' ? f.valor * f.p / 100 : parteDoOutro(f))}</small></span><b class="num">${brl.format(f.valor)}</b></div>`).join('');
   $('lim-edit').innerHTML = CATS.filter((c) => c[0] !== 'moto').map(([k, ico, nome]) => `<div class="row"><span>${ico} ${nome}</span><span class="num">R$ <input class="inline" style="width:90px" data-lim="${k}" inputmode="decimal" placeholder="sem limite" value="${limites[k] ? String(limites[k]).replace('.', ',') : ''}" aria-label="Limite de ${nome}"></span></div>`).join('');
   for (const i of document.querySelectorAll('[data-lim]')) i.onchange = () => { const nl = Object.assign({}, limites); const v = parse(i.value); if (v > 0) nl[i.dataset.lim] = r2(v); else delete nl[i.dataset.lim]; store.config({limites: nl}).then(() => toast('Limite salvo'), falhou); };
 }
